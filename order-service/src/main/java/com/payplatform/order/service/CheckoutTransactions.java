@@ -76,9 +76,11 @@ public class CheckoutTransactions {
         List<OrderItem> sorted = order.getItems().stream()
                 .sorted(Comparator.comparing(OrderItem::getProductId)).toList();
         for (OrderItem item : sorted) {
-            if (products.reserveStock(item.getProductId(), item.getQuantity(), now) == 0) {
+            int available = products.findById(item.getProductId()).orElseThrow().getStockQuantity();
+            if (available < item.getQuantity()) {
                 throw PlatformException.conflict("OUT_OF_STOCK", "Insufficient stock for SKU " + item.getSku());
             }
+            products.adjustStock(item.getProductId(), -item.getQuantity(), now);
         }
 
         UUID reservedCouponId = null;
