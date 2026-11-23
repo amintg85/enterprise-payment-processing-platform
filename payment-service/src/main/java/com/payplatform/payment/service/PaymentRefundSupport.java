@@ -1,7 +1,9 @@
 package com.payplatform.payment.service;
 
 import com.payplatform.core.security.CurrentActor;
+import com.payplatform.core.error.PlatformException;
 import com.payplatform.payment.domain.Payment;
+import com.payplatform.payment.persistence.PaymentRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,15 +21,17 @@ public class PaymentRefundSupport {
 
     private final PaymentTransactions tx;
     private final Clock clock;
+    private final PaymentRepository payments;
 
-    public PaymentRefundSupport(PaymentTransactions tx, Clock clock) {
+    public PaymentRefundSupport(PaymentTransactions tx, Clock clock, PaymentRepository payments) {
         this.tx = tx;
         this.clock = clock;
+        this.payments = payments;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public PaymentSnapshot lockForRefund(UUID paymentId, UUID merchantScope) {
-        Payment payment = tx.lock(paymentId);
+        Payment payment = payments.findById(paymentId).orElseThrow(() -> PlatformException.notFound("Payment", paymentId));
         CurrentActor.checkOwnership(merchantScope, payment.getMerchantId(), "Payment", paymentId);
         return PaymentSnapshot.of(payment);
     }
