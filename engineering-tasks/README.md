@@ -34,13 +34,15 @@ These are for "find and fix the regression" exercises. Do not merge them.
 | Branch | Regression introduced | Failing test(s) | Observed failure |
 |--------|----------------------|-----------------|------------------|
 | `bug/stock-oversell` | Stock reservation rewritten as read-then-update, ignoring the update count | `CheckoutIT#concurrentCheckoutsNeverOversellStock` | 12 orders paid for 5 units in stock |
-| `bug/refund-race` | Refund flow loads the payment without a row lock | `RefundIT#concurrentRefundsNeverExceedCapturedAmount` | Only 1 of the expected 3 refunds succeeds; the others fail with optimistic-lock conflicts instead of a clear business error |
-| `bug/stale-product-cache` | Product update no longer evicts the product cache | `CacheConsistencyIT#productPriceUpdateIsVisibleToTheNextOrder` | Cache entry survives the price change |
-| `bug/tax-before-discount` | Line tax computed on the pre-discount amount | `PricingCalculatorTest` (2 tests), `CheckoutIT#checkoutAppliesDiscountAndTaxExactlyAndCapturesPayment` | Tax 726 instead of 616 |
+| `bug/refund-race` | Refund flow loads the payment without a row lock | `RefundIT#concurrentRefundsNeverExceedCapturedAmount` | Fewer than the expected 3 refunds succeed (the count varies by timing); the others fail with optimistic-lock conflicts instead of a clear business error |
+| `bug/stale-product-cache` | Product update no longer evicts the product cache | `CacheConsistencyIT#productPriceUpdateIsVisibleToTheNextOrder`, `CacheConsistencyIT#evictionIsDeferredUntilCommitAndSkippedOnRollback`, `CheckoutIT#priceChangeBetweenCartAndCheckoutIsDetected` | Cache entry survives the price change, so checkout also misses the price change (200 instead of 409 `PRICE_CHANGED`) |
+| `bug/tax-before-discount` | Line tax computed on the pre-discount amount | `PricingCalculatorTest` (2 tests), `CheckoutIT#checkoutAppliesDiscountAndTaxExactlyAndCapturesPayment` | Tax 726 instead of 616. In a full `./mvnw verify` the unit tests fail first, so the integration tests do not run |
 | `bug/webhook-extra-attempt` | Off-by-one in the webhook attempt budget | `WebhookRetryIT#deliveryIsMarkedDeadAfterMaxAttemptsAndCanBeRetriedManually` | 5 attempts instead of 4 |
 
-These results were checked by running the listed tests on each branch: each fails there and
-passes on `main`.
+These results were checked by running the listed tests on each branch, locally and in CI
+(`gh workflow run CI --ref <branch>`): each fails there and passes on `main`. In CI no tests
+other than the listed ones failed. On `bug/tax-before-discount` that covers only the unit tests,
+because the build stops before the integration tests.
 
 Note on `bug/refund-race`: the `@Version` column on `payments` stops the race from over-refunding.
 The bug shows up as spurious conflicts instead. A good fix restores the lock rather than retrying.
