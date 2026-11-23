@@ -69,7 +69,7 @@ public final class PricingCalculator {
                 throw new MissingTaxRateException(line.taxCategory());
             }
             long taxable = gross[i] - lineDiscounts[i];
-            long lineTax = MoneyMath.basisPoints(taxable, rate);
+            long lineTax = MoneyMath.basisPoints(gross[i], rate);
             tax = Math.addExact(tax, lineTax);
             priced.add(new LinePricing(line.key(), gross[i], lineDiscounts[i], lineTax, taxable + lineTax));
         }
