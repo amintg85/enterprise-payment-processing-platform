@@ -1,0 +1,41 @@
+# Test profile: fast timings so retry/backoff behaviour can be observed within seconds.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 40
+
+platform:
+  bootstrap:
+    admin-username: test-admin
+    admin-password: test-admin-password
+  security:
+    bcrypt-strength: 4
+  outbox:
+    poll-interval-ms: 100
+  payments:
+    retry:
+      max-attempts: 3
+      initial-backoff: PT0.01S
+      max-backoff: PT0.05S
+    simulator:
+      slow-latency: PT0.3S
+  webhooks:
+    poll-interval-ms: 100
+    max-attempts: 4
+    initial-backoff: PT0.2S
+    backoff-multiplier: 2.0
+    max-backoff: PT1S
+    claim-lease: PT10S
+    read-timeout: PT2S
+    allow-http: true
+    allow-private-networks: true
+  kafka:
+    consumer-retry:
+      initial-interval: PT0.1S
+      max-elapsed: PT0.5S
+
+logging:
+  level:
+    root: WARN
+    com.payplatform: INFO
+    org.springframework.kafka: WARN
