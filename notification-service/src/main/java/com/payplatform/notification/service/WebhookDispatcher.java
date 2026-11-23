@@ -121,7 +121,7 @@ public class WebhookDispatcher {
             return;
         }
         int attemptsAfterThis = delivery.getAttemptCount() + 1;
-        Instant next = attemptsAfterThis >= properties.getMaxAttempts() ? null : now.plus(backoff.delay(attemptsAfterThis));
+        Instant next = attemptsAfterThis > properties.getMaxAttempts() ? null : now.plus(backoff.delay(attemptsAfterThis));
         record(deliveryId, d -> d.recordFailure(result.statusCode(), result.error(), next, now));
         meterRegistry.counter(next == null ? "webhooks.dead" : "webhooks.retry_scheduled").increment();
         log.info("Webhook delivery {} attempt {} failed ({}); {}", deliveryId, attemptsAfterThis, result.error(),
