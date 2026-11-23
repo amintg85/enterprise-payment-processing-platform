@@ -1,0 +1,119 @@
+# Default configuration. Every connection setting can be overridden with an environment variable.
+# The fallback values match docker-compose.yml and are for local development only.
+spring:
+  application:
+    name: payment-platform
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payments}
+    username: ${DB_USERNAME:payments}
+    password: ${DB_PASSWORD:payments}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+      repositories:
+        enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+  threads:
+    virtual:
+      enabled: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${API_DOCS_ENABLED:true}
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${API_DOCS_ENABLED:true}
+
+platform:
+  bootstrap:
+    # Initial admin user; leave empty to skip. Provide via environment in every real deployment.
+    admin-username: ${PLATFORM_ADMIN_USERNAME:}
+    admin-password: ${PLATFORM_ADMIN_PASSWORD:}
+  security:
+    bcrypt-strength: 10
+  idempotency:
+    lease: PT30S
+  outbox:
+    poll-interval-ms: 500
+    batch-size: 100
+    send-timeout: PT5S
+  payments:
+    supported-currencies: USD,EUR,GBP
+    max-amount-minor: 100000000
+    retry:
+      max-attempts: 3
+      initial-backoff: PT0.2S
+      multiplier: 2.0
+      max-backoff: PT2S
+    simulator:
+      slow-latency: PT2S
+  webhooks:
+    poll-interval-ms: 1000
+    max-attempts: 8
+    initial-backoff: PT10S
+    backoff-multiplier: 2.0
+    max-backoff: PT1H
+    claim-lease: PT60S
+    batch-size: 50
+    connect-timeout: PT2S
+    read-timeout: PT5S
+    allow-http: ${WEBHOOKS_ALLOW_HTTP:false}
+    allow-private-networks: ${WEBHOOKS_ALLOW_PRIVATE_NETWORKS:false}
+  kafka:
+    partitions: 3
+    replication-factor: 1
+    listener-concurrency: 1
+    consumer-retry:
+      initial-interval: PT0.5S
+      max-elapsed: PT5S
+  cache:
+    default-ttl: PT10M
+    tax-rates-ttl: PT1H
+
+logging:
+  level:
+    org.apache.kafka: WARN

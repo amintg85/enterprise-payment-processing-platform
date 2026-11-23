@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.payplatform</groupId>
+        <artifactId>enterprise-payment-processing-platform</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>refund-service</artifactId>
+    <name>refund-service</name>
+    <description>Full and partial refunds with duplicate and concurrency protection.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.payplatform</groupId>
+            <artifactId>platform-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.payplatform</groupId>
+            <artifactId>payment-service</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.payplatform</groupId>
+            <artifactId>ledger-service</artifactId>
+        </dependency>
+
+    </dependencies>
+</project>
