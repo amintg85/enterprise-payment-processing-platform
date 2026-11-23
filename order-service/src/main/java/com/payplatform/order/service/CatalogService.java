@@ -54,7 +54,6 @@ public class CatalogService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CACHE, key = "#productId")
     public Product update(UUID productId, UUID merchantScope, String name, Long unitPriceMinor, TaxCategory taxCategory,
                           Boolean active) {
         Product product = get(productId, merchantScope);
