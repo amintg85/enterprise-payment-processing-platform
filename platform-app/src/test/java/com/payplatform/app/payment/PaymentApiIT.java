@@ -26,6 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+@SuppressWarnings("unchecked") // raw Map responses from TestRestTemplate
 class PaymentApiIT extends IntegrationTestBase {
 
     @Autowired
@@ -159,6 +160,16 @@ class PaymentApiIT extends IntegrationTestBase {
                 .isEqualTo(PaymentStatus.AUTHORIZED);
         assertThat(attempts(authorized.id())).extracting(AttemptResponse::operation, AttemptResponse::outcome)
                 .contains(tuple(Operation.CAPTURE, Outcome.DECLINED));
+        assertThat(merchantBalance()).isZero();
+    }
+
+    @Test
+    void failedAutomaticCaptureReleasesTheCardAuthorization() {
+        PaymentResponse payment = create(card(1_000, "tok_capture_fail", CaptureMode.AUTOMATIC));
+        assertThat(payment.status()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(payment.failureCode()).isEqualTo("CAPTURE_DECLINED");
+        assertThat(attempts(payment.id())).extracting(AttemptResponse::operation, AttemptResponse::outcome)
+                .contains(tuple(Operation.VOID, Outcome.SUCCEEDED));
         assertThat(merchantBalance()).isZero();
     }
 

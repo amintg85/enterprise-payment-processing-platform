@@ -2,6 +2,7 @@ package com.payplatform.notification.service;
 
 import com.payplatform.core.audit.AuditService;
 import com.payplatform.core.error.PlatformException;
+import com.payplatform.core.events.EventTypes;
 import com.payplatform.core.security.CurrentActor;
 import com.payplatform.notification.domain.DeliveryStatus;
 import com.payplatform.notification.domain.WebhookDelivery;
@@ -43,6 +44,13 @@ public class WebhookEndpointService {
     @Transactional
     public WebhookEndpoint register(UUID merchantId, String url, List<String> eventTypes) {
         urlValidator.validate(url);
+        if (eventTypes != null) {
+            List<String> unknown = eventTypes.stream().filter(t -> !EventTypes.ALL.contains(t)).toList();
+            if (!unknown.isEmpty()) {
+                throw PlatformException.badRequest("INVALID_EVENT_TYPE", "Unknown event type(s): " + unknown
+                        + "; supported: " + new java.util.TreeSet<>(EventTypes.ALL));
+            }
+        }
         WebhookEndpoint endpoint = endpoints.save(new WebhookEndpoint(merchantId, url, newSecret(), eventTypes,
                 clock.instant()));
         audit.record("WEBHOOK_ENDPOINT_REGISTERED", "WEBHOOK_ENDPOINT", endpoint.getId(), merchantId,

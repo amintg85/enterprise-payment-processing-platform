@@ -27,6 +27,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@SuppressWarnings("unchecked") // raw Map responses from TestRestTemplate
 class AdminReportingIT extends IntegrationTestBase {
 
     private PaymentResponse pay(MerchantCredentials merchant, long amount, String token) {

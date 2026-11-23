@@ -92,7 +92,9 @@ CREATED ─► AUTHORIZED ─► CAPTURED ─► PARTIALLY_REFUNDED ─► REFUN
    attempt is recorded.
 3. tx 2: lock the row, apply the outcome, write the outbox event.
 4. For automatic capture, tx 3 locks the payment, calls the processor capture, posts the ledger
-   journal, and writes the outbox event.
+   journal, and writes the outbox event. If an automatic card capture fails, the authorization is
+   voided on a best-effort basis so the customer's funds are not left on hold. The attempt is
+   recorded either way.
 
 Known trade-off: the capture and refund processor calls run inside the database transaction (see
 `engineering-tasks/09-performance-external-calls-and-hot-accounts.md`).
@@ -134,7 +136,9 @@ ops summary counts such orders, but nothing recovers them automatically yet (eng
 `IdempotencyService` provides request-level idempotency for every money-moving POST (payments,
 refunds, checkout, wallet top-ups):
 
-- The key is scoped per merchant (or order) and stored with a SHA-256 hash of the request body.
+- The key is scoped per merchant (checkout: per merchant and order) and stored with a SHA-256 hash
+  of the request body. Ownership is checked *before* the idempotency store is consulted, so a
+  stored response is never replayed to another merchant.
 - The key is acquired in its own transaction with `INSERT ... ON CONFLICT DO NOTHING`.
 - A replay of a completed request returns the stored response with `Idempotent-Replayed: true`.
 - The same key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`.

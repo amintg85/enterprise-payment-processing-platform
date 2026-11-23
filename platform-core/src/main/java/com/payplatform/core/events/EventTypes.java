@@ -11,6 +11,9 @@ public final class EventTypes {
     public static final String ORDER_PAID = "order.paid";
     public static final String ORDER_PAYMENT_FAILED = "order.payment_failed";
 
+    public static final java.util.Set<String> ALL = java.util.Set.of(PAYMENT_AUTHORIZED, PAYMENT_CAPTURED,
+            PAYMENT_FAILED, PAYMENT_VOIDED, REFUND_SUCCEEDED, REFUND_FAILED, ORDER_PAID, ORDER_PAYMENT_FAILED);
+
     private EventTypes() {
     }
 }

@@ -186,6 +186,22 @@ class CheckoutIT extends IntegrationTestBase {
     }
 
     @Test
+    void storedCheckoutResponseIsNeverReplayedToAnotherMerchant() {
+        UUID product = fixtures.product(merchant.id(), "PRIVATE", 900, TaxCategory.EXEMPT, 5);
+        OrderView order = orders.create(fixtures.customer(), "US-CA");
+        orders.addItem(order.id(), product, 1);
+        String key = newKey();
+        assertThat(orders.checkout(order.id(), "tok_visa", null, key, OrderView.class).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        // Same order id, key and body from a different merchant must not see the stored response.
+        OrderTestClient intruder = new OrderTestClient(as(fixtures.merchant(290)));
+        ResponseEntity<Map> replayAttempt = intruder.checkout(order.id(), "tok_visa", null, key, Map.class);
+        assertThat(replayAttempt.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(replayAttempt.getHeaders().getFirst("Idempotent-Replayed")).isNull();
+    }
+
+    @Test
     void orderEditingRules() {
         UUID product = fixtures.product(merchant.id(), "RULES", 1_000, TaxCategory.EXEMPT, 5);
         fixtures.coupon(merchant.id(), "BIGSPEND", CouponType.PERCENT, 1_000, 50_000, null);

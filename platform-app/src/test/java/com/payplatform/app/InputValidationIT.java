@@ -52,6 +52,15 @@ class InputValidationIT extends IntegrationTestBase {
     }
 
     @Test
+    void webhookSubscriptionToUnknownEventTypeIsRejected() {
+        MerchantCredentials merchant = fixtures.merchant(0);
+        ResponseEntity<Map> response = as(merchant).postForEntity("/api/v1/webhooks/endpoints", Map.of(
+                "url", "http://127.0.0.1:9/hook", "eventTypes", java.util.List.of("payment.capturd")), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(problemCode(response)).isEqualTo("INVALID_EVENT_TYPE");
+    }
+
+    @Test
     void malformedJsonIsAClientError() {
         MerchantCredentials merchant = fixtures.merchant(0);
         org.springframework.http.HttpHeaders headers = idempotencyKey(newKey());

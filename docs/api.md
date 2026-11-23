@@ -88,7 +88,7 @@ Simulated processor tokens: `tok_visa` (approve), `tok_decline`, `tok_insufficie
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/v1/webhooks/endpoints` | `{url, eventTypes[]}` (empty means all). The response contains `signingSecret` once. |
+| POST | `/api/v1/webhooks/endpoints` | `{url, eventTypes[]}` (empty means all). Unknown types are rejected with `400 INVALID_EVENT_TYPE`. The response contains `signingSecret` once. |
 | GET | `/api/v1/webhooks/endpoints` | |
 | POST | `/api/v1/webhooks/endpoints/{id}/deactivate` | |
 | GET | `/api/v1/webhooks/deliveries` | Filter: `status` |

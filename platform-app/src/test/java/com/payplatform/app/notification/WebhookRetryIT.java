@@ -26,6 +26,7 @@ import static org.awaitility.Awaitility.await;
 /**
  * Webhook retry behaviour with the test profile's policy: max 4 attempts, backoff 0.2s x2 (cap 1s).
  */
+@SuppressWarnings("unchecked") // raw Map responses from TestRestTemplate
 class WebhookRetryIT extends IntegrationTestBase {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(30);

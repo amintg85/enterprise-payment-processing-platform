@@ -173,10 +173,35 @@ public class PaymentService {
         } catch (InsufficientFundsException e) {
             return tx.markFailed(payment.getId(), "INSUFFICIENT_FUNDS", e.getMessage(), PaymentAttempt.Operation.CAPTURE);
         } catch (CaptureDeclinedException e) {
+            releaseAuthorization(payment);
             return tx.markFailed(payment.getId(), "CAPTURE_DECLINED", e.getMessage(), PaymentAttempt.Operation.CAPTURE);
         } catch (ProcessorUnavailableException e) {
+            releaseAuthorization(payment);
             return tx.markFailed(payment.getId(), "PROCESSOR_UNAVAILABLE", e.getMessage(),
                     PaymentAttempt.Operation.CAPTURE);
+        }
+    }
+
+    /**
+     * A failed automatic capture must not leave the customer's card authorization (funds hold) open.
+     * Best effort: a failure here is logged and recorded; the hold then expires at the issuer.
+     */
+    private void releaseAuthorization(Payment payment) {
+        if (payment.getMethod() != PaymentMethod.CARD) {
+            return;
+        }
+        try {
+            ProcessorResponse response = retryExecutor.execute(() -> processor.voidAuthorization(
+                    payment.getId() + ":void", payment.getProcessorReference(), payment.getPaymentToken()),
+                    (attempt, failure) -> { });
+            tx.recordAttempt(payment.getId(), PaymentAttempt.Operation.VOID,
+                    response.approved() ? PaymentAttempt.Outcome.SUCCEEDED : PaymentAttempt.Outcome.DECLINED,
+                    response.declineCode(), response.message());
+        } catch (RuntimeException e) {
+            log.warn("Could not void authorization of payment {} after failed capture: {}", payment.getId(),
+                    e.getMessage());
+            tx.recordAttempt(payment.getId(), PaymentAttempt.Operation.VOID, PaymentAttempt.Outcome.ERROR,
+                    "void_failed", e.getMessage());
         }
     }
 

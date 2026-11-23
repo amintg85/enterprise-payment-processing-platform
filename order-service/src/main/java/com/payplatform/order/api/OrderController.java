@@ -102,7 +102,10 @@ public class OrderController {
                                               @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                               @Valid @RequestBody CheckoutRequest request) {
         UUID scope = actor.merchantScopeForRead(null);
-        String idempotencyScope = "orders:checkout:" + orderId;
+        // Authorize before touching the idempotency store: a stored response must never be replayed
+        // to a caller who cannot see the order.
+        UUID merchantId = orders.get(orderId, scope).merchantId();
+        String idempotencyScope = "orders:checkout:" + merchantId + ":" + orderId;
         return idempotency.execute(idempotencyScope, key, request, OrderView.class, () -> ResponseEntity.ok(
                 checkout.checkout(orderId, scope, new CheckoutCommand(request.paymentMethod(), request.paymentToken(),
                         request.expectedTotalMinor()))));

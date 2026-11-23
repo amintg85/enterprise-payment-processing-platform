@@ -10,6 +10,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@SuppressWarnings("unchecked") // raw Map responses from TestRestTemplate
 class ApplicationStartupIT extends IntegrationTestBase {
 
     @Test
