@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual runs on any branch, e.g. to see a bug/* branch fail in CI:
+  #   gh workflow run CI --ref bug/stock-oversell
+  workflow_dispatch:
 
 permissions:
   contents: read

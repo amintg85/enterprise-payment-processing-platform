@@ -129,8 +129,9 @@ The suite includes:
 
 See [docs/testing.md](docs/testing.md) for the full list.
 
-CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and builds the Docker image on every push
-and pull request.
+CI (`.github/workflows/ci.yml`) runs `./mvnw verify` and builds the Docker image on pushes to
+`main` and on pull requests. It can also be started manually on any branch, for example
+`gh workflow run CI --ref bug/stock-oversell` to watch a bug branch fail.
 
 ## Project layout
 
