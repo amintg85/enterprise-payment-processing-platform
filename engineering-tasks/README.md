@@ -31,16 +31,19 @@ Each `bug/*` branch is `main` plus one commit that introduces a realistic regres
 message says what was changed. On each branch the listed test fails, and it passes on `main`.
 These are for "find and fix the regression" exercises. Do not merge them.
 
-| Branch | Regression introduced | Failing test(s) |
-|--------|----------------------|-----------------|
-| `bug/stock-oversell` | Stock reservation rewritten as read-check-write | `CheckoutIT#concurrentCheckoutsNeverOversellStock` |
-| `bug/refund-race` | Refund flow reads the payment without a row lock | `RefundIT#concurrentRefundsNeverExceedCapturedAmount` |
-| `bug/stale-product-cache` | Product update no longer evicts the product cache | `CacheConsistencyIT#productPriceUpdateIsVisibleToTheNextOrder` |
-| `bug/tax-before-discount` | Tax computed on pre-discount line amounts | `PricingCalculatorTest`, `CheckoutIT#checkoutAppliesDiscountAndTaxExactlyAndCapturesPayment` |
-| `bug/duplicate-webhooks` | Consumer de-duplication marker ignored | `EventDeliveryIT#redeliveredKafkaEventsProduceExactlyOneWebhook` |
+| Branch | Regression introduced | Failing test(s) | Observed failure |
+|--------|----------------------|-----------------|------------------|
+| `bug/stock-oversell` | Stock reservation rewritten as read-then-update, ignoring the update count | `CheckoutIT#concurrentCheckoutsNeverOversellStock` | 12 orders paid for 5 units in stock |
+| `bug/refund-race` | Refund flow loads the payment without a row lock | `RefundIT#concurrentRefundsNeverExceedCapturedAmount` | Only 1 of the expected 3 refunds succeeds; the others fail with optimistic-lock conflicts instead of a clear business error |
+| `bug/stale-product-cache` | Product update no longer evicts the product cache | `CacheConsistencyIT#productPriceUpdateIsVisibleToTheNextOrder` | Cache entry survives the price change |
+| `bug/tax-before-discount` | Line tax computed on the pre-discount amount | `PricingCalculatorTest` (2 tests), `CheckoutIT#checkoutAppliesDiscountAndTaxExactlyAndCapturesPayment` | Tax 726 instead of 616 |
+| `bug/webhook-extra-attempt` | Off-by-one in the webhook attempt budget | `WebhookRetryIT#deliveryIsMarkedDeadAfterMaxAttemptsAndCanBeRetriedManually` | 5 attempts instead of 4 |
 
-The "Verified failing" column in each branch's commit message records the result of running the
-listed test on that branch.
+These results were checked by running the listed tests on each branch: each fails there and
+passes on `main`.
+
+Note on `bug/refund-race`: the `@Version` column on `payments` stops the race from over-refunding.
+The bug shows up as spurious conflicts instead. A good fix restores the lock rather than retrying.
 
 ## How to verify any task
 
